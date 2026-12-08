@@ -1,7 +1,8 @@
-import { CheckCircle2, Clock, Phone, Utensils, Home } from 'lucide-react';
+import { MessageCircle, Clock, Phone, Utensils, ArrowLeft, Trash2 } from 'lucide-react';
 import { OrderDetails } from '../types/menu';
 import { PageView } from '../components/Navbar';
 import { VegIndicator } from '../components/VegIndicator';
+import { useCart } from '../context/CartContext';
 
 interface ConfirmationPageProps {
   order: OrderDetails | null;
@@ -9,6 +10,7 @@ interface ConfirmationPageProps {
 }
 
 export function ConfirmationPage({ order, onNavigate }: ConfirmationPageProps) {
+  const { items, clearCart } = useCart();
   if (!order) {
     return (
       <section className="mx-auto max-w-2xl px-4 py-16 text-center animate-fade-up">
@@ -31,29 +33,46 @@ export function ConfirmationPage({ order, onNavigate }: ConfirmationPageProps) {
     );
   }
 
+  const handleClearAndStartNew = () => {
+    clearCart();
+    onNavigate('menu');
+  };
+
   return (
     <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8 animate-fade-up">
       <div className="overflow-hidden rounded-3xl border border-[#E6D6C5] bg-white shadow-[0_14px_40px_rgba(44,26,18,0.08)]">
         {/* Top Banner */}
         <div className="bg-[#2C1A12] px-6 py-8 text-center text-[#FBF7F2] sm:px-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#C68B59]/20 text-[#E6C7A8]">
-            <CheckCircle2 className="h-8 w-8 text-[#C68B59]" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#C68B59]/20">
+            <MessageCircle className="h-8 w-8 text-[#4ADE80]" />
           </div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#C68B59]">
-            Order Confirmed
+            WhatsApp Order Ready
           </p>
-          <h1 className="mt-1.5 font-serif text-3xl font-bold sm:text-4xl">
-            Thank you, {order.customerName}!
+          <h1 className="mt-1.5 font-serif text-2xl font-bold sm:text-3xl">
+            Almost Done, {order.customerName}!
           </h1>
-          <p className="mt-2 text-sm text-[#D7B899]">
-            Your order has been received by the Hidden Cafe kitchen.
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#F3EAE0]">
+            Your order details are ready in WhatsApp. Please press Send to confirm your order with Hidden Cafe.
           </p>
 
-          <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-[#4A2E20] bg-[#3B2318] px-5 py-3 text-sm">
-            <span className="text-[#D7B899]">Order ID:</span>
-            <span className="font-mono text-base font-bold tracking-wider text-[#FBF7F2]">
-              #{order.orderId}
-            </span>
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-[#4A2E20] bg-[#3B2318] px-5 py-3 text-sm">
+              <span className="text-[#D7B899]">Order ID:</span>
+              <span className="font-mono text-base font-bold tracking-wider text-[#FBF7F2]">
+                {order.orderId}
+              </span>
+            </div>
+
+            <a
+              href={order.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-[#C68B59] px-6 py-3 text-sm font-bold text-[#2C1A12] shadow-sm transition hover:bg-[#D79F6E]"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>Open WhatsApp</span>
+            </a>
           </div>
         </div>
 
@@ -73,7 +92,7 @@ export function ConfirmationPage({ order, onNavigate }: ConfirmationPageProps) {
                 Table / Pickup
               </span>
               <p className="mt-0.5 font-semibold text-[#2C1A12]">
-                {order.tableNumber || 'Counter / Takeaway'}
+                {order.tableNumber || 'Pickup'}
               </p>
             </div>
             <div>
@@ -89,7 +108,7 @@ export function ConfirmationPage({ order, onNavigate }: ConfirmationPageProps) {
 
           {order.specialInstructions && (
             <div className="mt-4 rounded-xl border border-[#E6D6C5] bg-[#F3EAE0]/40 px-4 py-3 text-sm">
-              <span className="font-semibold text-[#4A2E20]">Note: </span>
+              <span className="font-semibold text-[#4A2E20]">Special Instructions: </span>
               <span className="text-[#6E5343]">{order.specialInstructions}</span>
             </div>
           )}
@@ -127,7 +146,7 @@ export function ConfirmationPage({ order, onNavigate }: ConfirmationPageProps) {
                 <span>₹{order.subtotal}</span>
               </div>
               <div className="flex justify-between text-[#5C4334]">
-                <span>Cafe GST (5%)</span>
+                <span>GST (5%)</span>
                 <span>₹{order.tax}</span>
               </div>
               <div className="flex justify-between pt-2 text-base font-bold text-[#2C1A12]">
@@ -149,20 +168,32 @@ export function ConfirmationPage({ order, onNavigate }: ConfirmationPageProps) {
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => onNavigate('home')}
+                onClick={() => onNavigate('checkout')}
                 className="inline-flex items-center gap-2 rounded-full border border-[#E6D6C5] px-5 py-2.5 text-xs font-semibold text-[#2C1A12] transition hover:bg-[#F3EAE0] cursor-pointer"
               >
-                <Home className="h-3.5 w-3.5" />
-                <span>Back to Home</span>
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Checkout</span>
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('menu')}
-                className="inline-flex items-center gap-2 rounded-full bg-[#2C1A12] px-6 py-2.5 text-xs font-semibold text-[#FBF7F2] transition hover:bg-[#C68B59] hover:text-[#2C1A12] cursor-pointer"
-              >
-                <Utensils className="h-3.5 w-3.5" />
-                <span>Order More</span>
-              </button>
+
+              {items.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleClearAndStartNew}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#2C1A12] px-6 py-2.5 text-xs font-semibold text-[#FBF7F2] transition hover:bg-[#C68B59] hover:text-[#2C1A12] cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Done &amp; Clear Cart</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('menu')}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#2C1A12] px-6 py-2.5 text-xs font-semibold text-[#FBF7F2] transition hover:bg-[#C68B59] hover:text-[#2C1A12] cursor-pointer"
+                >
+                  <Utensils className="h-3.5 w-3.5" />
+                  <span>Order More</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

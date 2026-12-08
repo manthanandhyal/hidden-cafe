@@ -1,17 +1,73 @@
-import { ArrowLeft, CheckCircle2, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, MessageCircle, ShoppingBag } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { OrderDetails } from '../types/menu';
 import { PageView } from '../components/Navbar';
 import { VegIndicator } from '../components/VegIndicator';
 
+const CAFE_WHATSAPP_NUMBER = '918605875107';
+
 interface CheckoutPageProps {
   onNavigate: (page: PageView) => void;
   onOrderPlaced: (order: OrderDetails) => void;
 }
 
+function normalizeIndianMobile(input: string): string {
+  const digits = input.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+function generateOrderId(): string {
+  const timestampPart = Date.now().toString().slice(-4);
+  const randomPart = Math.floor(10 + Math.random() * 90).toString();
+  return `HC-${timestampPart}${randomPart}`;
+}
+
+export function buildWhatsAppOrderMessage(
+  order: Omit<OrderDetails, 'whatsappUrl'>
+): string {
+  const itemLines = order.items
+    .map(
+      ({ item, quantity }, index) =>
+        `${index + 1}. ${item.name} – ${quantity} – ₹${item.price * quantity}`
+    )
+    .join('\n');
+
+  const tableDisplay = order.tableNumber.trim() || 'Pickup';
+  const instructionsDisplay = order.specialInstructions.trim() || 'None';
+
+  return [
+    '*Hidden Cafe – New Order*',
+    '',
+    `Order ID: ${order.orderId}`,
+    `Customer Name: ${order.customerName}`,
+    `Mobile Number: ${order.mobileNumber}`,
+    `Table Number: ${tableDisplay}`,
+    '',
+    '*ORDER DETAILS*',
+    '',
+    itemLines,
+    '',
+    `Subtotal: ₹${order.subtotal}`,
+    `GST: ₹${order.tax}`,
+    `Total Amount: ₹${order.total}`,
+    '',
+    `Special Instructions: ${instructionsDisplay}`,
+  ].join('\n');
+}
+
+export function buildWhatsAppUrl(message: string): string {
+  return `https://wa.me/${CAFE_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
 export function CheckoutPage({ onNavigate, onOrderPlaced }: CheckoutPageProps) {
-  const { items, subtotal, tax, total, clearCart } = useCart();
+  const { items, subtotal, tax, total } = useCart();
 
   const [customerName, setCustomerName] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
@@ -47,7 +103,7 @@ export function CheckoutPage({ onNavigate, onOrderPlaced }: CheckoutPageProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmedName = customerName.trim();
-    const cleanedMobile = mobileNumber.replace(/\s+/g, '');
+    const cleanedMobile = normalizeIndianMobile(mobileNumber);
 
     if (trimmedName.length < 2) {
       setError('Please enter your name (at least 2 characters).');
@@ -61,9 +117,8 @@ export function CheckoutPage({ onNavigate, onOrderPlaced }: CheckoutPageProps) {
 
     setError('');
 
-    const randomCode = Math.floor(100000 + Math.random() * 900000);
-    const order: OrderDetails = {
-      orderId: `HC-${randomCode}`,
+    const baseOrder: Omit<OrderDetails, 'whatsappUrl'> = {
+      orderId: generateOrderId(),
       customerName: trimmedName,
       mobileNumber: cleanedMobile,
       tableNumber: tableNumber.trim(),
@@ -78,8 +133,15 @@ export function CheckoutPage({ onNavigate, onOrderPlaced }: CheckoutPageProps) {
       }),
     };
 
-    clearCart();
-    onOrderPlaced(order);
+    const message = buildWhatsAppOrderMessage(baseOrder);
+    const whatsappUrl = buildWhatsAppUrl(message);
+
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+
+    onOrderPlaced({
+      ...baseOrder,
+      whatsappUrl,
+    });
   };
 
   return (
@@ -97,7 +159,7 @@ export function CheckoutPage({ onNavigate, onOrderPlaced }: CheckoutPageProps) {
         Checkout
       </h1>
       <p className="mt-1 text-sm text-[#6E5343]">
-        Complete your details below and we&apos;ll start preparing your order fresh.
+        Complete your details below and submit your order directly on WhatsApp.
       </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start">
@@ -171,7 +233,7 @@ export function CheckoutPage({ onNavigate, onOrderPlaced }: CheckoutPageProps) {
                   type="text"
                   value={tableNumber}
                   onChange={(e) => setTableNumber(e.target.value)}
-                  placeholder="e.g., Table 4 or Takeaway"
+                  placeholder="e.g., Table 4 or Pickup"
                   className="mt-2 w-full rounded-xl border border-[#E6D6C5] bg-[#FBF7F2]/60 px-4 py-3 text-sm text-[#2C1A12] placeholder-[#9C8272] transition focus:border-[#C68B59] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C68B59]/20"
                 />
               </div>
@@ -197,11 +259,14 @@ export function CheckoutPage({ onNavigate, onOrderPlaced }: CheckoutPageProps) {
 
           <button
             type="submit"
-            className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-[#2C1A12] px-6 py-4 text-sm font-semibold text-[#FBF7F2] shadow-md transition hover:bg-[#C68B59] hover:text-[#2C1A12] active:scale-95 cursor-pointer"
+            className="mt-7 flex w-full items-center justify-center gap-2.5 rounded-full bg-[#2C1A12] px-6 py-4 text-sm font-bold tracking-wide text-[#FBF7F2] shadow-md transition hover:bg-[#4A2E20] active:scale-95 cursor-pointer"
           >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>Place Order • ₹{total}</span>
+            <MessageCircle className="h-5 w-5 text-[#4ADE80]" />
+            <span>SUBMIT ORDER ON WHATSAPP</span>
           </button>
+          <p className="mt-2.5 text-center text-xs text-[#8C6D5A]">
+            Total ₹{total} &bull; Opens WhatsApp with your pre-filled order (+91 86058 75107)
+          </p>
         </form>
 
         {/* Order Summary */}

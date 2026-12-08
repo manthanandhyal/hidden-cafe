@@ -36,4 +36,5 @@ export interface OrderDetails {
   tax: number;
   total: number;
   createdAt: string;
+  whatsappUrl: string;
 }
